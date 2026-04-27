@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arovm - Posts</title>
+<style>
+:root {
+  --primary: #00d4ff;
+  --primary-dark: #00b8e6;
+  --success: #00ff88;
+  --bg-dark: #0a0a0a;
+  --bg-surface: #1a1a1a;
+  --bg-elevated: #252525;
+  --border: #333;
+  --text: #fff;
+  --text-muted: #aaa;
+  --glow: rgba(0,212,255,0.3);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-dark); color: var(--text); }
+
+
+.container { display: flex; gap: 20px; padding: 20px; max-width: 1600px; margin: 0 auto; }
+.friends-sidebar { flex: 4; }
+.posts-feed { flex: 6; }
+
+.section-card { background: var(--bg-surface); border-radius: 15px; border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; }
+.section-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
+
+.friend-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; cursor: pointer; transition: all 0.3s; margin-bottom: 8px; }
+.friend-item:hover { background: var(--bg-elevated); }
+.friend-avatar { width: 45px; height: 45px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, var(--success) 100%); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.friend-info { flex: 1; }
+.friend-name { font-weight: 600; font-size: 14px; }
+.friend-status { font-size: 12px; color: var(--text-muted); }
+
+.create-post-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #000; border: none; border-radius: 25px; cursor: pointer; font-weight: 700; font-size: 16px; transition: all 0.3s; margin-bottom: 20px; }
+.create-post-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px var(--glow); }
+
+.post-card { background: var(--bg-surface); border-radius: 15px; border: 1px solid var(--border); margin-bottom: 25px; overflow: hidden; }
+.post-
+.post-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, var(--success) 100%); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.post-user-info { flex: 1; }
+.post-username { font-weight: 700; font-size: 15px; }
+.post-time { font-size: 12px; color: var(--text-muted); }
+.post-menu { cursor: pointer; padding: 8px; }
+
+.post-images { position: relative; background: #000; }
+.post-image { width: 100%; aspect-ratio: 1; object-fit: cover; display: none; }
+.post-image.active { display: block; }
+.image-nav { position: absolute; top: 50%; width: 100%; display: flex; justify-content: space-between; padding: 0 15px; }
+.image-nav-btn { background: rgba(0,0,0,0.6); border: none; color: white; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; font-size: 18px; transition: all 0.3s; }
+.image-nav-btn:hover { background: rgba(0,212,255,0.8); transform: scale(1.1); }
+.image-dots { position: absolute; bottom: 12px; width: 100%; display: flex; justify-content: center; gap: 6px; }
+.image-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.5); cursor: pointer; transition: all 0.3s; }
+.image-dot.active { background: var(--primary); transform: scale(1.2); }
+
+.post-actions { display: flex; gap: 20px; padding: 15px; border-bottom: 1px solid var(--border); }
+.post-action { display: flex; align-items: center; gap: 8px; cursor: pointer; transition: all 0.3s; }
+.post-action:hover { color: var(--primary); }
+.post-action.liked { color: #ff3366; }
+
+.post-likes { padding: 0 15px 10px; font-weight: 600; font-size: 14px; }
+.post-caption { padding: 0 15px 15px; }
+.post-caption .username { font-weight: 700; margin-right: 6px; }
+.post-comments { padding: 0 15px 15px; }
+.view-comments { color: var(--text-muted); font-size: 14px; cursor: pointer; }
+.view-comments:hover { color: var(--primary); }
+
+.comment-input { display: flex; gap: 12px; padding: 12px 15px; border-top: 1px solid var(--border); }
+.comment-input input { flex: 1; background: transparent; border: none; color: var(--text); }
+.comment-input input:focus { outline: none; }
+.comment-input button { background: transparent; border: none; color: var(--primary); font-weight: 700; cursor: pointer; }
+
+.create-post-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; }
+.create-post-modal.active { display: flex; }
+.modal-content { background: var(--bg-surface); border-radius: 20px; padding: 30px; width: 90%; max-width: 500px; border: 1px solid var(--border); }
+.modal-title { font-size: 22px; font-weight: 700; margin-bottom: 20px; text-align: center; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; margin-bottom: 8px; font-size: 14px; color: var(--text-muted); font-weight: 600; }
+.form-group textarea { width: 100%; padding: 12px; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px; color: var(--text); resize: vertical; min-height: 100px; }
+.form-group textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 12px var(--glow); }
+.image-upload { border: 2px dashed var(--border); border-radius: 10px; padding: 30px; text-align: center; cursor: pointer; transition: all 0.3s; }
+.image-upload:hover { border-color: var(--primary); background: var(--bg-elevated); }
+.modal-actions { display: flex; gap: 12px; }
+.btn { flex: 1; padding: 12px; border-radius: 25px; border: none; cursor: pointer; font-weight: 700; transition: all 0.3s; }
+.btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #000; }
+.btn-secondary { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); }
+
+@media (max-width: 1024px) {
+  .container { flex-direction: column; }
+  .friends-sidebar { width: 100%; }
+}
+
+/* ── Full Header ── */
+header { background: linear-gradient(135deg, #1a1a1a 0%, #0f0f0f 100%); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+.header-content { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; padding: 12px 20px; }
+.header-left { display: flex; align-items: center; gap: 15px; }
+.menu-toggle { font-size: 24px; cursor: pointer; padding: 8px; display: flex; align-items: center; justify-content: center; border-radius: 8px; transition: all 0.3s; }
+.menu-toggle:hover { background: var(--bg-surface); }
+.logo { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, var(--primary) 0%, var(--success) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; white-space: nowrap; }
+.search-bar { justify-self: center; max-width: 500px; width: 100%; position: relative; }
+.search-bar input { width: 100%; padding: 10px 50px 10px 15px; border-radius: 25px; border: 1px solid var(--border); background: var(--bg-dark); color: var(--text); transition: all 0.3s; font-size: 14px; }
+.search-bar input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 15px var(--glow); }
+.search-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); border: none; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.header-actions { display: flex; gap: 12px; align-items: center; justify-self: end; flex-wrap: wrap; }
+.header-btn { padding: 8px 16px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 14px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.header-btn:hover { border-color: var(--primary); box-shadow: 0 0 12px var(--glow); }
+.add-btn { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #000; border: none; }
+.dashboard-btn-hdr { background: linear-gradient(135deg, var(--danger, #ff3366) 0%, var(--warning, #ffaa00) 100%); color: #000; border: none; }
+.notif-btn { position: relative; }
+.notif-badge { position: absolute; top: -5px; right: -5px; background: var(--danger, #ff3366); color: #fff; border-radius: 10px; padding: 2px 6px; font-size: 11px; font-weight: 700; min-width: 18px; text-align: center; }
+.hdr-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, var(--success) 100%); display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; border: 2px solid var(--border); transition: all 0.3s; flex-shrink: 0; }
+.hdr-avatar:hover { transform: scale(1.1); box-shadow: 0 0 20px var(--glow); }
+/* Dropdowns */
+.hdr-dropdown { position: relative; display: inline-block; }
+.hdr-dropdown-content { display: none; position: absolute; right: 0; top: 100%; margin-top: 8px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; min-width: 220px; box-shadow: 0 10px 40px rgba(0,0,0,0.7); z-index: 1001; }
+.hdr-dropdown.open .hdr-dropdown-content { display: block; animation: hdrSlideDown 0.2s ease; }
+@keyframes hdrSlideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+.hdr-dropdown-item { padding: 12px 18px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.hdr-dropdown-item:last-child { border-bottom: none; }
+.hdr-dropdown-item:hover { background: var(--bg-surface); color: var(--primary); }
+.hdr-dropdown-header { padding: 14px 18px; border-bottom: 1px solid var(--border); font-weight: 700; display: flex; align-items: center; gap: 10px; background: var(--bg-surface); border-radius: 12px 12px 0 0; }
+/* Sidebar */
+.hdr-sidebar { position: fixed; left: -280px; top: 0; width: 280px; height: 100vh; background: var(--bg-surface); border-right: 1px solid var(--border); z-index: 999; transition: left 0.3s ease; padding-top: 70px; overflow-y: auto; }
+.hdr-sidebar.open { left: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.5); }
+.hdr-sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: rgba(0,0,0,0.7); z-index: 998; }
+.hdr-sidebar-overlay.open { display: block; }
+.hdr-sidebar-item { padding: 14px 20px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 12px; border-left: 3px solid transparent; font-size: 15px; }
+.hdr-sidebar-item:hover, .hdr-sidebar-item.active { background: var(--bg-elevated); border-left-color: var(--primary); color: var(--primary); }
+@media (max-width: 768px) {
+  .header-content { grid-template-columns: auto auto; }
+  .search-bar { display: none; }
+}
+
+
+  /* ── Auth Modal ─────────────────────────────────────────────────── */
+  .auth-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100vh;
+    background:rgba(0,0,0,0.88); z-index:9000; align-items:center; justify-content:center; }
+  .auth-modal.active { display:flex; }
+  .auth-box { background:var(--bg-surface); border:1px solid var(--border); border-radius:16px;
+    padding:32px; width:100%; max-width:400px; margin:20px; box-shadow:0 20px 60px rgba(0,0,0,0.7); }
+  .auth-box h2 { margin:0 0 20px; font-size:22px; text-align:center; }
+  .auth-tabs { display:flex; gap:8px; margin-bottom:24px; }
+  .auth-tabs button { flex:1; padding:10px; border:1px solid var(--border); border-radius:8px;
+    background:transparent; color:var(--text-muted); cursor:pointer; font-size:14px; font-weight:600; transition:all 0.2s; }
+  .auth-tabs button.active { background:var(--primary); border-color:var(--primary); color:#000; }
+  .auth-input { width:100%; padding:12px 14px; background:var(--bg-dark); border:1px solid var(--border);
+    border-radius:10px; color:var(--text); font-size:14px; margin-bottom:14px; box-sizing:border-box; }
+  .auth-input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 10px var(--glow); }
+  .auth-label { display:block; margin-bottom:6px; font-size:13px; color:var(--text-muted); font-weight:600; }
+  .auth-submit { width:100%; padding:13px; background:var(--primary); border:none; border-radius:10px;
+    color:#000; font-size:15px; font-weight:700; cursor:pointer; margin-top:6px; transition:all 0.2s; }
+  .auth-submit:hover { opacity:0.9; transform:translateY(-1px); }
+  .auth-submit:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+  .auth-msg { padding:10px; border-radius:8px; margin-bottom:14px; font-size:13px; text-align:center; display:none; }
+  .auth-msg.err  { background:rgba(255,51,102,0.15); color:var(--danger,#ff3366); }
+  .auth-msg.ok   { background:rgba(0,255,136,0.15);  color:var(--success,#00ff88); }
+  .auth-close { float:right; background:none; border:none; color:var(--text-muted);
+    font-size:22px; cursor:pointer; line-height:1; margin:-8px -8px 0 0; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-content">
+    <div class="header-left">
+      <div class="menu-toggle" onclick="hdrToggleSidebar()">☰</div>
+      <div class="logo" onclick="location.href='index.html'">Arovm</div>
+    </div>
+    <div class="search-bar">
+      <input type="search" placeholder="Search videos, music, creators..." oninput="hdrHandleSearch(this.value)">
+      <button class="search-btn">🔍</button>
+    </div>
+    <div class="header-actions">
+      <div class="header-btn" onclick="location.href='arovmGossip.html'"><span>💬</span><span>Gossip</span></div>
+      <div class="header-btn" onclick="location.href='ArovmPosts.html'"><span>📸</span><span>Posts</span></div>
+      <div class="header-btn dashboard-btn-hdr admin-only" style="display:none" onclick="location.href='admin-dashboard.html'">
+        <span>⚙️</span><span>Dashboard</span>
+      </div>
+      <!-- Notifications -->
+      <div class="hdr-dropdown" id="hdrNotifDropdown">
+        <div class="header-btn notif-btn" onclick="hdrToggleDropdown('hdrNotifDropdown')">
+          <span>🔔</span>
+          <span class="notif-badge" id="hdrNotifBadge" style="display:none">0</span>
+        </div>
+        <div class="hdr-dropdown-content" style="min-width:300px">
+          <div class="hdr-dropdown-header">🔔 Notifications</div>
+          <div id="hdrNotifList"><div class="hdr-dropdown-item" style="color:var(--text-muted)">No new notifications</div></div>
+        </div>
+      </div>
+      <!-- Profile -->
+      <div class="hdr-dropdown" id="hdrProfileDropdown">
+        <div class="hdr-avatar" id="hdrUserAvatar" onclick="hdrToggleDropdown('hdrProfileDropdown')">A</div>
+        <div class="hdr-dropdown-content">
+          <div class="hdr-dropdown-header" id="hdrProfileName">Account</div>
+          <div class="hdr-dropdown-item" id="hdrLoginLogout" onclick="hdrHandleAuth()">🔐 Login</div>
+          <div class="hdr-dropdown-item logged-in-only" style="display:none" onclick="location.href='profile.html'">👤 View Profile</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<div class="hdr-sidebar-overlay" id="hdrSidebarOverlay" onclick="hdrToggleSidebar()"></div>
+<div class="hdr-sidebar" id="hdrSidebar">
+  <div class="hdr-sidebar-item" onclick="location.href='index.html'"><span>🏠</span><span>Home</span></div>
+  <div class="hdr-sidebar-item" onclick="location.href='arovmGossip.html'"><span>💬</span><span>Gossip</span></div>
+  <div class="hdr-sidebar-item  active" onclick="location.href='ArovmPosts.html'"><span>📸</span><span>Posts</span></div>
+  <div class="hdr-sidebar-item" onclick="location.href='ArovmVideo.html'"><span>🎬</span><span>Videos</span></div>
+  <div class="hdr-sidebar-item" onclick="location.href='ArovmMusic.html'"><span>🎵</span><span>Music</span></div>
+  <div class="hdr-sidebar-item" onclick="location.href='profile.html'"><span>👤</span><span>Profile</span></div>
+</div>
+
+<div class="container">
+  <div class="friends-sidebar">
+    <button class="create-post-btn" onclick="openCreatePost()">+ Create Post</button>
+    
+    <div class="section-card">
+      <div class="section-title">Friends</div>
+      <div id="friendsList">
+        <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading...</div>
+      </div>
+    </div>
+    
+    <div class="section-card">
+      <div class="section-title">Suggestions</div>
+      <div id="suggestionsList">
+        <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading...</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="posts-feed">
+    <div id="postsFeed">
+      <div style="text-align:center;padding:40px;color:var(--text-muted)">Loading posts...</div>
+    </div>
+  </div>
+</div>
+
+<div class="create-post-modal" id="createPostModal">
+  <div class="modal-content">
+    <div class="modal-title">Create Post</div>
+    <div class="form-group">
+      <label>Caption</label>
+      <textarea id="postCaption" placeholder="Write a caption..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Images</label>
+      <div class="image-upload" onclick="document.getElementById('imageInput').click()">
+        <input type="file" id="imageInput" multiple accept="image/*" style="display:none" onchange="handleImages(event)">
+        <div>📸 Click to upload images</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:8px">Up to 10 images</div>
+      </div>
+      <div id="selectedImages" style="margin-top:10px;font-size:13px;color:var(--text-muted)"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeCreatePost()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitPost()">Post</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = 'https://6ri5i6h2bi.execute-api.us-east-1.amazonaws.com/prod';
+let currentUser = JSON.parse(localStorage.getItem('arovm_user') || 'null');
+let selectedImages = [];
+
+if (!currentUser) {
+  alert('Please login first');
+  location.href = 'index.html';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadFriends();
+  loadPosts();
+});
+
+async function loadFriends() {
+  const res = await api('GET', `/friends?user_id=${currentUser.id}`);
+  if (!res.friends || res.friends.length === 0) {
+    document.getElementById('friendsList').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">No friends yet</div>';
+    return;
+  }
+  
+  document.getElementById('friendsList').innerHTML = res.friends.map(f => `
+    <div class="friend-item" onclick="location.href='profile.html?id=${f.id}'">
+      <div class="friend-avatar">${f.name[0].toUpperCase()}</div>
+      <div class="friend-info">
+        <div class="friend-name">${escapeHtml(f.name)}</div>
+        <div class="friend-status">Active now</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function loadPosts() {
+  const res = await api('GET', '/posts');
+  if (!res.posts || res.posts.length === 0) {
+    document.getElementById('postsFeed').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">No posts yet<br><small>Be the first to post!</small></div>';
+    return;
+  }
+  
+  document.getElementById('postsFeed').innerHTML = res.posts.map((post, idx) => `
+    <div class="post-card">
+      <div class="post-header">
+        <div class="post-avatar">${post.user_name[0].toUpperCase()}</div>
+        <div class="post-user-info">
+          <div class="post-username">${escapeHtml(post.user_name)}</div>
+          <div class="post-time">Just now</div>
+        </div>
+        <div class="post-menu">⋮</div>
+      </div>
+      
+      ${post.images && post.images.length > 0 ? `
+      <div class="post-images" id="post-${post.id}">
+        ${post.images.map((img, i) => `
+          <img src="${img}" class="post-image ${i === 0 ? 'active' : ''}" alt="" onerror="this.style.display='none'">
+        `).join('')}
+        ${post.images.length > 1 ? `
+          <div class="image-nav">
+            <button class="image-nav-btn" onclick="prevImage(${post.id})">‹</button>
+            <button class="image-nav-btn" onclick="nextImage(${post.id})">›</button>
+          </div>
+          <div class="image-dots">
+            ${post.images.map((_, i) => `<div class="image-dot ${i === 0 ? 'active' : ''}" onclick="goToImage(${post.id}, ${i})"></div>`).join('')}
+          </div>
+        ` : ''}
+      </div>` : ''}
+      
+      <div class="post-actions">
+        <div class="post-action" onclick="toggleLike(${post.id})">
+          <span>❤️</span>
+          <span>${post.like_count}</span>
+        </div>
+        <div class="post-action" onclick="focusComment(${post.id})">
+          <span>💬</span>
+          <span>${post.comment_count || 0}</span>
+        </div>
+        <div class="post-action">
+          <span>📤</span>
+          <span>Share</span>
+        </div>
+      </div>
+      
+      <div class="post-likes">${post.like_count} likes</div>
+      
+      ${post.caption ? `
+        <div class="post-caption">
+          <span class="username">${escapeHtml(post.user_name)}</span>
+          ${escapeHtml(post.caption)}
+        </div>
+      ` : ''}
+      
+      <div class="comment-input">
+        <input type="text" id="comment-${post.id}" placeholder="Add a comment...">
+        <button onclick="postComment(${post.id})">Post</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+let currentImageIndex = {};
+
+function nextImage(postId) {
+  const container = document.getElementById(`post-${postId}`);
+  const images = container.querySelectorAll('.post-image');
+  const dots = container.querySelectorAll('.image-dot');
+  
+  if (!currentImageIndex[postId]) currentImageIndex[postId] = 0;
+  
+  images[currentImageIndex[postId]].classList.remove('active');
+  dots[currentImageIndex[postId]].classList.remove('active');
+  
+  currentImageIndex[postId] = (currentImageIndex[postId] + 1) % images.length;
+  
+  images[currentImageIndex[postId]].classList.add('active');
+  dots[currentImageIndex[postId]].classList.add('active');
+}
+
+function prevImage(postId) {
+  const container = document.getElementById(`post-${postId}`);
+  const images = container.querySelectorAll('.post-image');
+  const dots = container.querySelectorAll('.image-dot');
+  
+  if (!currentImageIndex[postId]) currentImageIndex[postId] = 0;
+  
+  images[currentImageIndex[postId]].classList.remove('active');
+  dots[currentImageIndex[postId]].classList.remove('active');
+  
+  currentImageIndex[postId] = (currentImageIndex[postId] - 1 + images.length) % images.length;
+  
+  images[currentImageIndex[postId]].classList.add('active');
+  dots[currentImageIndex[postId]].classList.add('active');
+}
+
+function goToImage(postId, index) {
+  const container = document.getElementById(`post-${postId}`);
+  const images = container.querySelectorAll('.post-image');
+  const dots = container.querySelectorAll('.image-dot');
+  
+  images.forEach(img => img.classList.remove('active'));
+  dots.forEach(dot => dot.classList.remove('active'));
+  
+  images[index].classList.add('active');
+  dots[index].classList.add('active');
+  currentImageIndex[postId] = index;
+}
+
+async function toggleLike(postId) {
+  await api('POST', `/posts/${postId}/like`, { user_id: currentUser.id });
+  loadPosts();
+}
+
+function focusComment(postId) {
+  document.getElementById(`comment-${postId}`).focus();
+}
+
+async function postComment(postId) {
+  const text = document.getElementById(`comment-${postId}`).value;
+  if (!text) return;
+  alert('Comments - Coming soon!');
+  document.getElementById(`comment-${postId}`).value = '';
+}
+
+function openCreatePost() {
+  document.getElementById('createPostModal').classList.add('active');
+}
+
+function closeCreatePost() {
+  document.getElementById('createPostModal').classList.remove('active');
+  document.getElementById('postCaption').value = '';
+  selectedImages = [];
+  document.getElementById('selectedImages').textContent = '';
+}
+
+function handleImages(e) {
+  selectedImages = Array.from(e.target.files).slice(0, 10);
+  document.getElementById('selectedImages').textContent = `${selectedImages.length} image(s) selected`;
+}
+
+async function submitPost() {
+  const caption = document.getElementById('postCaption').value;
+  if (!selectedImages.length && !caption.trim()) {
+    alert('Please add an image or caption'); return;
+  }
+
+  const btn = document.querySelector('#createPostModal .btn-primary');
+  btn.textContent = '⏳ Creating post...';
+  btn.disabled = true;
+
+  const res = await api('POST', '/posts', {
+    user_id: currentUser.id,
+    caption: caption,
+    image_count: selectedImages.length || 0
+  });
+
+  if (!res.post_id) {
+    alert('Failed to create post');
+    btn.textContent = 'Post'; btn.disabled = false; return;
+  }
+
+  // Upload each image to its presigned S3 URL
+  const urls = res.upload_urls || [];
+  for (let i = 0; i < selectedImages.length && i < urls.length; i++) {
+    btn.textContent = `⬆️ Uploading image ${i+1}/${selectedImages.length}...`;
+    try {
+      await fetch(urls[i], {
+        method: 'PUT',
+        headers: { 'Content-Type': selectedImages[i].type || 'image/jpeg' },
+        body: selectedImages[i]
+      });
+    } catch (e) {
+      console.error('Image upload failed', e);
+    }
+  }
+
+  btn.textContent = 'Post'; btn.disabled = false;
+  alert('✅ Post created!');
+  closeCreatePost();
+  loadPosts();
+}
+
+async function api(method, path, data) {
+  try {
+    const res = await fetch(API_URL + path, {
+      method,
+      headers: {'Content-Type': 'application/json'},
+      body: data ? JSON.stringify(data) : null
+    });
+    return await res.json();
+  } catch (e) {
+    return {error: e.message};
+  }
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+</script>
+<script>
+// ── Header JS ──
+function hdrToggleSidebar() {
+  document.getElementById('hdrSidebar').classList.toggle('open');
+  document.getElementById('hdrSidebarOverlay').classList.toggle('open');
+}
+function hdrToggleDropdown(id) {
+  document.querySelectorAll('.hdr-dropdown').forEach(d => { if(d.id !== id) d.classList.remove('open'); });
+  document.getElementById(id).classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.hdr-dropdown')) document.querySelectorAll('.hdr-dropdown').forEach(d => d.classList.remove('open'));
+});
+function hdrHandleAuth() {
+    if (currentUser) { localStorage.removeItem("arovm_user"); currentUser = null; location.reload(); }
+    else { showAuthModal(); }
+  }
+  else { location.href = 'index.html'; }
+}
+function hdrHandleSearch(val) {
+  if (val.length > 2) location.href = `index.html?search=${encodeURIComponent(val)}`;
+}
+function onAuthSuccess() {
+    hdrLoadUserState();
+    loadPosts();
+  }
+  function hdrLoadUserState() {
+  const u = JSON.parse(localStorage.getItem('arovm_user') || 'null');
+  if (u) {
+    document.getElementById('hdrUserAvatar').textContent = (u.name||'U')[0].toUpperCase();
+    document.getElementById('hdrProfileName').textContent = u.name || 'My Account';
+    document.getElementById('hdrLoginLogout').innerHTML = '🚪 Logout';
+    document.querySelectorAll('.logged-in-only').forEach(el => el.style.display = '');
+    if (u.user_type === 'admin') document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
+    // Load notifications
+    hdrLoadNotifs(u.id);
+  }
+}
+async function hdrLoadNotifs(userId) {
+  try {
+    const res = await fetch('https://6ri5i6h2bi.execute-api.us-east-1.amazonaws.com/prod/notifications?user_id=' + userId);
+    const data = await res.json();
+    const notifs = data.notifications || [];
+    const unread = notifs.filter(n => !n.is_read);
+    if (unread.length > 0) {
+      const badge = document.getElementById('hdrNotifBadge');
+      badge.style.display = '';
+      badge.textContent = unread.length;
+      document.getElementById('hdrNotifList').innerHTML = unread.slice(0,5).map(n =>
+        `<div class="hdr-dropdown-item"><div><strong>${n.title||''}</strong><br><small style="color:var(--text-muted)">${n.message||''}</small></div></div>`
+      ).join('');
+    }
+  } catch(e) {}
+}
+window.addEventListener('DOMContentLoaded', hdrLoadUserState);
+
+// ═══════════════════════════════════════════════════════════════════
+// AUTH MODAL — shared across all Arovm pages
+// ═══════════════════════════════════════════════════════════════════
+function showAuthModal() {
+  switchAuthTab('login');
+  document.getElementById('authMsg').style.display = 'none';
+  document.getElementById('authModal').classList.add('active');
+}
+function closeAuthModal() {
+  document.getElementById('authModal').classList.remove('active');
+}
+function switchAuthTab(tab) {
+  document.getElementById('authLoginForm').style.display = tab === 'login'    ? '' : 'none';
+  document.getElementById('authRegForm').style.display   = tab === 'register' ? '' : 'none';
+  document.getElementById('authTabLogin').classList.toggle('active',    tab === 'login');
+  document.getElementById('authTabRegister').classList.toggle('active', tab === 'register');
+  document.getElementById('authMsg').style.display = 'none';
+}
+function _authMsg(text, ok) {
+  const el = document.getElementById('authMsg');
+  el.textContent = text;
+  el.className = 'auth-msg ' + (ok ? 'ok' : 'err');
+  el.style.display = 'block';
+}
+async function doLogin() {
+  const email = (document.getElementById('authEmail').value || '').trim();
+  const pass  =  document.getElementById('authPassword').value;
+  if (!email || !pass) { _authMsg('Please fill in all fields.', false); return; }
+  const btn = document.getElementById('authLoginBtn');
+  btn.disabled = true; btn.textContent = 'Logging in…';
+  const res = await api('POST', '/auth/login', { email, password: pass });
+  btn.disabled = false; btn.textContent = 'Login';
+  if (res.user) {
+    currentUser = res.user;
+    localStorage.setItem('arovm_user', JSON.stringify(currentUser));
+    closeAuthModal();
+    if (typeof onAuthSuccess === 'function') onAuthSuccess();
+    else location.reload();
+  } else {
+    _authMsg(res.message || 'Login failed. Check your credentials.', false);
+  }
+}
+async function doRegister() {
+  const name  = (document.getElementById('regName').value  || '').trim();
+  const email = (document.getElementById('regEmail').value || '').trim();
+  const pass  =  document.getElementById('regPassword').value;
+  const mobile= (document.getElementById('regMobile').value || '').trim();
+  const type  =  document.getElementById('regType').value;
+  if (!name || !email || !pass) { _authMsg('Name, email and password are required.', false); return; }
+  if (pass.length < 6)          { _authMsg('Password must be at least 6 characters.', false); return; }
+  const btn = document.getElementById('authRegBtn');
+  btn.disabled = true; btn.textContent = 'Creating account…';
+  const res = await api('POST', '/auth/register', { name, email, password: pass, mobile, user_type: type });
+  btn.disabled = false; btn.textContent = 'Create Account';
+  if (res.message === 'Registered') {
+    _authMsg('✅ Account created! Logging you in…', true);
+    setTimeout(() => doLoginWith(email, pass), 1000);
+  } else {
+    _authMsg(res.message || 'Registration failed.', false);
+  }
+}
+async function doLoginWith(email, pass) {
+  const res = await api('POST', '/auth/login', { email, password: pass });
+  if (res.user) {
+    currentUser = res.user;
+    localStorage.setItem('arovm_user', JSON.stringify(currentUser));
+    closeAuthModal();
+    if (typeof onAuthSuccess === 'function') onAuthSuccess();
+    else location.reload();
+  }
+}
+// Close on backdrop click
+document.getElementById('authModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAuthModal();
+});
+// Enter key submits
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('authModal').classList.contains('active')) {
+    const loginVisible = document.getElementById('authLoginForm').style.display !== 'none';
+    if (loginVisible) doLogin(); else doRegister();
+  }
+});
+
+</script>
+
+<!-- ── Auth Modal (Login / Register) ── -->
+<div class="auth-modal" id="authModal">
+  <div class="auth-box">
+    <button class="auth-close" onclick="closeAuthModal()">✕</button>
+    <h2>Welcome to Arovm</h2>
+    <div class="auth-tabs">
+      <button class="active" id="authTabLogin"  onclick="switchAuthTab('login')">Login</button>
+      <button            id="authTabRegister" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div class="auth-msg" id="authMsg"></div>
+
+    <!-- LOGIN -->
+    <div id="authLoginForm">
+      <label class="auth-label">Email</label>
+      <input class="auth-input" type="email"    id="authEmail"    placeholder="your@email.com">
+      <label class="auth-label">Password</label>
+      <input class="auth-input" type="password" id="authPassword" placeholder="••••••••">
+      <button class="auth-submit" id="authLoginBtn" onclick="doLogin()">Login</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="authRegForm" style="display:none">
+      <label class="auth-label">Full Name</label>
+      <input class="auth-input" type="text"     id="regName"     placeholder="Your Name">
+      <label class="auth-label">Email</label>
+      <input class="auth-input" type="email"    id="regEmail"    placeholder="your@email.com">
+      <label class="auth-label">Password</label>
+      <input class="auth-input" type="password" id="regPassword" placeholder="Min 6 characters">
+      <label class="auth-label">Mobile (optional)</label>
+      <input class="auth-input" type="tel"      id="regMobile"   placeholder="+91 9999999999">
+      <label class="auth-label">I am a</label>
+      <select class="auth-input" id="regType">
+        <option value="user">👤 User (Watch &amp; Interact)</option>
+        <option value="creator">🎬 Creator (Upload Content)</option>
+      </select>
+      <button class="auth-submit" id="authRegBtn" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

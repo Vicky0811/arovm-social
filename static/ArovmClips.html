@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Arovm | Clips</title>
+  <meta name="description" content="Arovm Clips — short-form video, just like YouTube Shorts">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design tokens — identical to all other Arovm pages ── */
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --primary:#00d4ff;--primary-dark:#00b8e6;
+      --success:#00ff88;--danger:#ff3366;--warning:#ffaa00;
+      --bg-dark:#0a0a0a;--bg-surface:#1a1a1a;--bg-elevated:#252525;
+      --border:#333;--text:#fff;--text-muted:#aaa;
+      --glow:rgba(0,212,255,0.3);
+      --skeleton-base:#2a2a2a;--skeleton-high:#333;
+      --toast-bg:var(--bg-elevated);--transition:all 0.2s ease;--radius:12px;
+    }
+    body.light-theme{
+      --bg-dark:#f0f2f5;--bg-surface:#fff;--bg-elevated:#e8eaed;
+      --border:#ddd;--text:#111;--text-muted:#666;
+      --skeleton-base:#e0e0e0;--skeleton-high:#f0f0f0;
+      --toast-bg:#333;--glow:rgba(0,180,220,0.25);
+    }
+    body{
+      font-family:'DM Sans',-apple-system,sans-serif;
+      background:var(--bg-dark);color:var(--text);
+      overflow:hidden;height:100vh;
+      transition:background-color 0.3s,color 0.3s;
+    }
+
+    /* ── Toast ── */
+    #toast-container{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+    .toast{background:var(--toast-bg);color:var(--text);padding:12px 24px;border-radius:25px;border:1px solid var(--primary);box-shadow:0 8px 24px rgba(0,0,0,0.6);font-size:14px;font-weight:600;opacity:0;transform:translateY(20px);transition:opacity 0.3s,transform 0.3s;pointer-events:auto;max-width:90vw;text-align:center;}
+    .toast.show{opacity:1;transform:translateY(0);}
+    .toast.error{border-color:var(--danger);}
+    .toast.success{border-color:var(--success);}
+
+    /* ═══════════════════════════════
+       HEADER — matches ArovmVideo.html
+    ════════════════════════════════ */
+    header{
+      background:rgba(10,10,10,0.92);
+      backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border);
+      position:fixed;top:0;left:0;right:0;z-index:1000;
+      box-shadow:0 4px 20px rgba(0,0,0,0.5);
+    }
+    .header-content{
+      display:grid;grid-template-columns:auto 1fr auto;
+      align-items:center;gap:20px;padding:12px 20px;
+      max-width:1800px;margin:0 auto;
+    }
+    .header-left{display:flex;align-items:center;gap:15px;}
+    .header-actions{display:flex;gap:12px;align-items:center;justify-self:end;}
+    .menu-toggle{
+      background:transparent;border:none;color:var(--text);
+      cursor:pointer;padding:8px;border-radius:8px;
+      display:flex;align-items:center;justify-content:center;
+      transition:var(--transition);
+    }
+    .menu-toggle:hover{background:rgba(0,212,255,0.1);color:var(--primary);transform:scale(1.05);}
+    .menu-toggle:active{transform:scale(0.95);}
+    .logo{
+      font-size:26px;font-weight:800;cursor:pointer;
+      background:linear-gradient(135deg,var(--primary) 0%,var(--success) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      white-space:nowrap;user-select:none;
+      display:flex;align-items:center;gap:6px;
+    }
+    .logo-clip-badge{
+      background:linear-gradient(135deg,#ff3366,#ff6b00);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      font-size:14px;font-weight:800;letter-spacing:-0.5px;
+      border:1px solid rgba(255,51,102,0.4);
+      padding:2px 8px;border-radius:8px;
+      background-clip:unset;-webkit-text-fill-color:unset;
+      color:#fff;
+      background:linear-gradient(135deg,#ff3366,#ff6b00);
+    }
+    .search-bar{justify-self:center;max-width:460px;width:100%;position:relative;}
+    .search-bar input{
+      width:100%;padding:10px 46px 10px 16px;border-radius:25px;
+      border:1px solid var(--border);background:rgba(0,0,0,0.5);
+      color:var(--text);font-size:14px;font-family:inherit;transition:var(--transition);
+    }
+    .search-bar input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 15px var(--glow);}
+    .search-btn{
+      position:absolute;right:5px;top:50%;transform:translateY(-50%);
+      background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+      border:none;border-radius:50%;width:34px;height:34px;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;color:#000;font-size:15px;
+    }
+    .header-btn{
+      padding:8px 14px;background:var(--bg-surface);border:1px solid var(--border);
+      border-radius:20px;cursor:pointer;transition:var(--transition);
+      font-weight:600;font-size:14px;white-space:nowrap;
+      display:flex;align-items:center;gap:6px;color:var(--text);font-family:inherit;
+    }
+    .header-btn:hover{border-color:var(--primary);box-shadow:0 0 12px var(--glow);}
+    .add-btn{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#000;border:none;}
+
+    /* Notifications */
+    .notif-wrap{position:relative;}
+    .notif-badge-dot{
+      position:absolute;top:6px;right:6px;width:8px;height:8px;
+      background:var(--danger);border-radius:50%;
+      display:none;border:1.5px solid var(--bg-dark);
+    }
+    .notif-badge-dot.show{display:block;}
+
+    /* hdr dropdown */
+    .hdr-dropdown{position:relative;display:inline-block;}
+    .hdr-dropdown-content{
+      display:none;position:absolute;right:0;top:calc(100% + 10px);
+      background:var(--bg-elevated);border:1px solid var(--border);
+      border-radius:14px;min-width:220px;
+      box-shadow:0 12px 40px rgba(0,0,0,0.75);z-index:1001;overflow:hidden;
+    }
+    .hdr-dropdown.open .hdr-dropdown-content{display:block;animation:dropIn 0.18s ease;}
+    @keyframes dropIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    .hdr-dd-item{
+      padding:12px 18px;cursor:pointer;transition:background 0.15s;
+      display:flex;align-items:center;gap:10px;
+      border-bottom:1px solid var(--border);font-size:14px;color:var(--text);
+    }
+    .hdr-dd-item:last-child{border-bottom:none;}
+    .hdr-dd-item:hover{background:var(--bg-surface);color:var(--primary);}
+    .hdr-dd-header{
+      padding:14px 18px;border-bottom:1px solid var(--border);
+      font-weight:700;background:var(--bg-surface);font-size:14px;
+    }
+    .hdr-avatar{
+      width:36px;height:36px;border-radius:50%;
+      background:linear-gradient(135deg,var(--primary) 0%,var(--success) 100%);
+      display:flex;align-items:center;justify-content:center;
+      cursor:pointer;font-weight:700;font-size:14px;color:#000;
+      border:2px solid var(--border);transition:var(--transition);flex-shrink:0;
+      overflow:hidden;
+    }
+    .hdr-avatar:hover{transform:scale(1.1);box-shadow:0 0 18px var(--glow);}
+    .hdr-avatar img{width:100%;height:100%;object-fit:cover;}
+
+    /* Sidebar */
+    .hdr-sidebar{
+      position:fixed;left:-290px;top:0;width:290px;height:100vh;
+      background:rgba(15,15,15,0.96);backdrop-filter:blur(16px);
+      border-right:1px solid var(--border);
+      z-index:999;transition:left 0.3s ease;padding-top:72px;overflow-y:auto;
+    }
+    .hdr-sidebar.open{left:0;box-shadow:6px 0 24px rgba(0,0,0,0.5);}
+    .hdr-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:998;}
+    .hdr-overlay.open{display:block;}
+    .hdr-sb-item{
+      padding:14px 22px;cursor:pointer;transition:all 0.2s;
+      display:flex;align-items:center;gap:14px;
+      border-left:3px solid transparent;font-size:15px;color:var(--text);
+    }
+    .hdr-sb-item:hover,.hdr-sb-item.active{
+      background:var(--bg-elevated);border-left-color:var(--primary);color:var(--primary);
+    }
+
+    /* ═══════════════════════════════
+       CLIPS FEED LAYOUT
+       Full-screen vertical scroll snap
+    ════════════════════════════════ */
+    .clips-shell{
+      position:fixed;top:0;left:0;right:0;bottom:0;
+      display:flex;
+    }
+
+    /* Left sidebar category rail */
+    .clips-cat-rail{
+      width:220px;flex-shrink:0;
+      background:rgba(10,10,10,0.85);backdrop-filter:blur(12px);
+      border-right:1px solid var(--border);
+      padding:80px 0 20px;
+      overflow-y:auto;
+      display:flex;flex-direction:column;gap:2px;
+      transition:transform 0.3s ease;
+    }
+    .clips-cat-rail::-webkit-scrollbar{width:4px;}
+    .clips-cat-rail::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .cat-section-label{
+      padding:12px 18px 4px;font-size:10px;font-weight:700;
+      color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase;
+    }
+    .cat-item{
+      padding:11px 18px 11px 20px;cursor:pointer;transition:all 0.15s;
+      display:flex;align-items:center;gap:12px;
+      border-left:3px solid transparent;font-size:14px;font-weight:500;
+      color:var(--text-muted);border-radius:0 8px 8px 0;margin-right:8px;
+    }
+    .cat-item:hover{background:rgba(255,255,255,0.04);color:var(--text);border-left-color:var(--border);}
+    .cat-item.active{
+      background:rgba(0,212,255,0.08);color:var(--primary);
+      border-left-color:var(--primary);
+    }
+    .cat-item .ci-icon{font-size:18px;flex-shrink:0;width:24px;text-align:center;}
+
+    /* Main feed column */
+    .clips-feed-col{
+      flex:1;display:flex;flex-direction:column;align-items:center;
+      position:relative;overflow:hidden;
+    }
+
+    /* The scrollable reel container */
+    .clips-reel{
+      width:100%;height:100%;
+      overflow-y:scroll;
+      scroll-snap-type:y mandatory;
+      scrollbar-width:none;
+      -ms-overflow-style:none;
+      padding-top:62px;/* header height */
+    }
+    .clips-reel::-webkit-scrollbar{display:none;}
+
+    /* Each clip item — full viewport height, snap */
+    .clip-item{
+      scroll-snap-align:start;scroll-snap-stop:always;
+      height:100vh;width:100%;
+      display:flex;align-items:center;justify-content:center;
+      position:relative;background:#000;flex-shrink:0;
+    }
+    /* After header offset the first clip */
+    .clip-item:first-child{height:calc(100vh - 62px);}
+
+    /* Video element fills the clip */
+    .clip-video{
+      width:100%;height:100%;
+      object-fit:cover;
+      display:block;
+      cursor:pointer;
+      background:#000;
+    }
+    /* Vertical clips (9:16): show at natural ratio centred */
+    .clip-item.portrait .clip-video{
+      width:auto;max-width:420px;max-height:100%;
+      margin:0 auto;
+    }
+
+    /* Tap-to-play overlay */
+    .clip-tap-overlay{
+      position:absolute;inset:0;
+      display:flex;align-items:center;justify-content:center;
+      pointer-events:none;transition:opacity 0.3s;
+    }
+    .clip-tap-icon{
+      width:72px;height:72px;border-radius:50%;
+      background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);
+      display:flex;align-items:center;justify-content:center;
+      font-size:28px;
+      opacity:0;transition:opacity 0.2s;
+    }
+    .clip-item.paused .clip-tap-icon{opacity:1;}
+
+    /* ── Right action buttons (like Instagram Reels / TikTok) ── */
+    .clip-actions{
+      position:absolute;right:18px;bottom:100px;
+      display:flex;flex-direction:column;align-items:center;gap:22px;
+      z-index:10;
+    }
+    .clip-action-btn{
+      display:flex;flex-direction:column;align-items:center;gap:5px;
+      cursor:pointer;
+    }
+    .clip-action-btn .cab-icon{
+      width:46px;height:46px;border-radius:50%;
+      background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);
+      border:1.5px solid rgba(255,255,255,0.1);
+      display:flex;align-items:center;justify-content:center;
+      font-size:22px;transition:var(--transition);
+    }
+    .clip-action-btn:hover .cab-icon{
+      transform:scale(1.12);background:rgba(255,255,255,0.12);
+      border-color:var(--primary);
+    }
+    .clip-action-btn.liked .cab-icon{border-color:var(--danger);}
+    .clip-action-btn .cab-count{
+      font-size:12px;font-weight:700;color:#fff;
+      text-shadow:0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    /* Creator avatar inside actions (subscribe button) */
+    .clip-creator-avatar{
+      width:46px;height:46px;border-radius:50%;object-fit:cover;
+      border:2px solid var(--primary);cursor:pointer;
+      background:linear-gradient(135deg,var(--primary),var(--success));
+      display:flex;align-items:center;justify-content:center;
+      font-weight:700;font-size:16px;color:#000;
+      position:relative;overflow:hidden;
+    }
+    .clip-creator-avatar img{width:100%;height:100%;object-fit:cover;}
+    .creator-sub-ring{
+      position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);
+      width:20px;height:20px;border-radius:50%;
+      background:var(--danger);
+      display:flex;align-items:center;justify-content:center;
+      font-size:13px;line-height:1;color:#fff;font-weight:700;
+      border:2px solid #000;cursor:pointer;
+      transition:var(--transition);
+    }
+    .creator-sub-ring.subscribed{background:var(--success);}
+
+    /* ── Bottom clip info bar ── */
+    .clip-info{
+      position:absolute;bottom:0;left:0;right:80px;
+      padding:20px 18px 24px;
+      background:linear-gradient(to top,rgba(0,0,0,0.85) 0%,transparent 100%);
+      z-index:10;
+    }
+    .clip-creator-name{
+      font-size:15px;font-weight:700;color:#fff;margin-bottom:5px;
+      display:flex;align-items:center;gap:8px;
+    }
+    .clip-creator-name .verified-tick{color:var(--primary);font-size:13px;}
+    .clip-title{
+      font-size:14px;font-weight:500;color:rgba(255,255,255,0.9);
+      margin-bottom:8px;line-height:1.4;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    }
+    .clip-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+    .clip-tag{
+      font-size:12px;font-weight:600;color:var(--primary);
+      cursor:pointer;
+    }
+    .clip-tag:hover{text-decoration:underline;}
+    .clip-sound-bar{
+      display:flex;align-items:center;gap:8px;
+      font-size:12px;color:rgba(255,255,255,0.75);
+    }
+    .clip-sound-icon{animation:spinNote 4s linear infinite;display:inline-block;}
+    @keyframes spinNote{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+    /* ── Progress bar ── */
+    .clip-progress{
+      position:absolute;bottom:0;left:0;right:0;
+      height:3px;background:rgba(255,255,255,0.15);
+      z-index:11;
+    }
+    .clip-progress-fill{
+      height:100%;background:var(--primary);
+      width:0%;transition:width 0.5s linear;
+    }
+
+    /* ── Keyboard nav arrows ── */
+    .clip-nav-arrow{
+      position:absolute;right:18px;
+      width:42px;height:42px;border-radius:50%;
+      background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);
+      border:1px solid rgba(255,255,255,0.12);
+      display:flex;align-items:center;justify-content:center;
+      font-size:18px;cursor:pointer;transition:var(--transition);
+      z-index:12;color:#fff;
+    }
+    .clip-nav-arrow:hover{background:rgba(255,255,255,0.12);border-color:var(--primary);}
+    .clip-nav-up{top:calc(50% - 52px);}
+    .clip-nav-down{top:calc(50% + 10px);}
+
+    /* ── Right sidebar (suggestions on desktop) ── */
+    .clips-suggest-col{
+      width:360px;flex-shrink:0;
+      background:rgba(10,10,10,0.85);backdrop-filter:blur(12px);
+      border-left:1px solid var(--border);
+      padding:80px 0 20px;
+      overflow-y:auto;
+      display:flex;flex-direction:column;
+    }
+    .clips-suggest-col::-webkit-scrollbar{width:4px;}
+    .clips-suggest-col::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .sug-label{
+      padding:14px 16px 8px;font-size:11px;font-weight:700;
+      color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase;
+    }
+
+    /* Suggestion clip card (small thumbnail + info) */
+    .sug-clip{
+      display:flex;gap:12px;padding:10px 14px;cursor:pointer;
+      transition:background 0.15s;border-radius:10px;margin:0 8px;
+    }
+    .sug-clip:hover{background:rgba(255,255,255,0.04);}
+    .sug-thumb{
+      width:80px;height:142px;border-radius:8px;object-fit:cover;
+      background:var(--bg-elevated);flex-shrink:0;position:relative;overflow:hidden;
+    }
+    .sug-thumb img{width:100%;height:100%;object-fit:cover;}
+    .sug-thumb-placeholder{
+      width:100%;height:100%;display:flex;align-items:center;
+      justify-content:center;font-size:24px;background:var(--bg-elevated);
+    }
+    .sug-dur{
+      position:absolute;bottom:4px;right:4px;
+      background:rgba(0,0,0,0.75);color:#fff;
+      font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;
+    }
+    .sug-info{flex:1;display:flex;flex-direction:column;gap:4px;padding-top:2px;}
+    .sug-title{font-size:13px;font-weight:600;line-height:1.4;color:var(--text);
+      display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+    .sug-creator{font-size:12px;color:var(--text-muted);}
+    .sug-views{font-size:11px;color:var(--text-muted);}
+
+    /* ── Loading state ── */
+    .clips-loading{
+      height:100vh;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:16px;
+      color:var(--text-muted);
+    }
+    .loading-spinner{
+      width:40px;height:40px;border-radius:50%;
+      border:3px solid var(--border);
+      border-top-color:var(--primary);
+      animation:spin 0.8s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── Empty state ── */
+    .clips-empty{
+      height:100vh;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:16px;
+      color:var(--text-muted);
+    }
+    .clips-empty .em-icon{font-size:56px;margin-bottom:8px;}
+    .clips-empty h3{font-size:20px;font-weight:700;color:var(--text);}
+    .clips-empty p{font-size:14px;text-align:center;max-width:280px;}
+
+    /* ── Upload clip panel ── */
+    .upload-panel{
+      position:fixed;inset:0;z-index:2000;
+      background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);
+      display:none;align-items:center;justify-content:center;
+    }
+    .upload-panel.open{display:flex;}
+    .upload-box{
+      background:var(--bg-surface);border:1px solid var(--border);
+      border-radius:20px;padding:32px;width:90%;max-width:500px;
+    }
+    .upload-box h2{font-size:20px;font-weight:700;margin-bottom:20px;
+      display:flex;align-items:center;gap:10px;}
+    .upload-field{margin-bottom:14px;}
+    .upload-field label{display:block;font-size:13px;font-weight:600;
+      color:var(--text-muted);margin-bottom:6px;}
+    .upload-field input,.upload-field textarea,.upload-field select{
+      width:100%;padding:10px 14px;border-radius:10px;
+      border:1px solid var(--border);background:var(--bg-dark);
+      color:var(--text);font-size:14px;font-family:inherit;
+      transition:var(--transition);
+    }
+    .upload-field input:focus,.upload-field textarea:focus,.upload-field select:focus{
+      outline:none;border-color:var(--primary);box-shadow:0 0 12px var(--glow);}
+    .upload-field textarea{resize:vertical;min-height:80px;}
+    .upload-actions{display:flex;gap:10px;margin-top:20px;}
+    .btn{
+      padding:10px 20px;border-radius:20px;border:none;
+      cursor:pointer;font-size:14px;font-weight:700;font-family:inherit;
+      transition:var(--transition);
+    }
+    .btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#000;flex:1;}
+    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px var(--glow);}
+    .btn-ghost{background:var(--bg-elevated);color:var(--text);border:1px solid var(--border);}
+    .btn-ghost:hover{border-color:var(--primary);}
+    .upload-progress{margin-top:14px;display:none;}
+    .upload-progress-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+    .upload-progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--success));width:0%;transition:width 0.3s;}
+    .upload-progress-text{font-size:12px;color:var(--text-muted);margin-top:6px;text-align:center;}
+
+    /* ── Responsive ── */
+    @media(max-width:1100px){.clips-suggest-col{display:none;}}
+    @media(max-width:768px){
+      .clips-cat-rail{display:none;}
+      .header-content{grid-template-columns:auto auto;gap:10px;padding:10px 14px;}
+      .search-bar{display:none;}
+      .clip-actions{right:10px;bottom:80px;gap:16px;}
+      .clip-info{right:70px;}
+      .logo-clip-badge{display:none;}
+    }
+    @media(max-width:480px){
+      .clip-creator-name{font-size:14px;}
+      .clip-title{font-size:13px;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Toast container ── -->
+<div id="toast-container"></div>
+
+<!-- ════════════════════════════════════════════
+     HEADER — same pattern as ArovmVideo.html
+═════════════════════════════════════════════ -->
+<header>
+  <div class="header-content">
+    <div class="header-left">
+      <!-- SVG hamburger toggle -->
+      <button class="menu-toggle" id="menuToggleBtn"
+              onclick="hdrToggleSidebar()"
+              aria-label="Toggle sidebar"
+              aria-expanded="false"
+              aria-controls="hdrSidebar">
+        <svg viewBox="0 0 24 24" width="22" height="22"
+             stroke="currentColor" stroke-width="2.2" fill="none"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6"  x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <div class="logo" onclick="location.href='index.html'">
+        Arovm
+        <span class="logo-clip-badge">✂ Clips</span>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="search-bar">
+      <input type="search" id="globalSearch"
+             placeholder="Search clips, creators, tags..."
+             onkeydown="if(event.key==='Enter') doSearch(this.value)">
+      <button class="search-btn" onclick="doSearch(document.getElementById('globalSearch').value)">🔍</button>
+    </div>
+
+    <!-- Header actions -->
+    <div class="header-actions">
+      <div class="header-btn" onclick="location.href='index.html'"><span>🏠</span><span>Home</span></div>
+      <div class="header-btn" onclick="location.href='ArovmVideo.html'"><span>🎬</span><span>Videos</span></div>
+
+      <!-- Upload clip (creator/admin only) -->
+      <div class="header-btn add-btn creator-only" style="display:none"
+           onclick="openUploadPanel()">
+        <span>+</span><span>Upload Clip</span>
+      </div>
+
+      <!-- Notifications -->
+      <div class="hdr-dropdown" id="hdrNotifDropdown">
+        <div class="header-btn notif-wrap" onclick="hdrToggleDropdown('hdrNotifDropdown')">
+          <span>🔔</span>
+          <div class="notif-badge-dot" id="notifDot"></div>
+        </div>
+        <div class="hdr-dropdown-content" style="min-width:300px">
+          <div class="hdr-dd-header">🔔 Notifications</div>
+          <div id="hdrNotifList">
+            <div class="hdr-dd-item" style="color:var(--text-muted)">No new notifications</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile -->
+      <div class="hdr-dropdown" id="hdrProfileDropdown">
+        <div class="hdr-avatar" id="hdrUserAvatar"
+             onclick="hdrToggleDropdown('hdrProfileDropdown')">A</div>
+        <div class="hdr-dropdown-content">
+          <div class="hdr-dd-header" id="hdrProfileName">Account</div>
+          <div class="hdr-dd-item" id="hdrLoginLogout" onclick="hdrHandleAuth()">🔐 Login</div>
+          <div class="hdr-dd-item logged-in-only" style="display:none"
+               onclick="location.href='profile.html'">👤 View Profile</div>
+          <div class="hdr-dd-item admin-only" style="display:none"
+               onclick="location.href='admin-dashboard.html'">⚙️ Dashboard</div>
+          <div class="hdr-dd-item" onclick="toggleTheme()" id="themeToggleBtn">🌙 Dark Mode</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Sidebar overlay -->
+<div class="hdr-overlay" id="hdrOverlay" onclick="hdrToggleSidebar()"></div>
+
+<!-- Sidebar drawer -->
+<nav class="hdr-sidebar" id="hdrSidebar" role="navigation" aria-label="Main navigation">
+  <div class="hdr-sb-item" onclick="location.href='index.html'"><span>🏠</span><span>Home</span></div>
+  <div class="hdr-sb-item" onclick="location.href='ArovmGossip.html'"><span>💬</span><span>Gossip</span></div>
+  <div class="hdr-sb-item" onclick="location.href='ArovmPosts.html'"><span>📸</span><span>Posts</span></div>
+  <div class="hdr-sb-item" onclick="location.href='ArovmVideo.html'"><span>🎬</span><span>Videos</span></div>
+  <div class="hdr-sb-item active"><span>✂️</span><span>Clips</span></div>
+  <div class="hdr-sb-item" onclick="location.href='ArovmMusic.html'"><span>🎵</span><span>Music</span></div>
+  <div class="hdr-sb-item" onclick="location.href='profile.html'"><span>👤</span><span>Profile</span></div>
+</nav>
+
+<!-- ════════════════════════════════════════════
+     CLIPS SHELL
+═════════════════════════════════════════════ -->
+<div class="clips-shell">
+
+  <!-- ── Left category rail ── -->
+  <aside class="clips-cat-rail" id="catRail" role="complementary" aria-label="Categories">
+    <div class="cat-section-label">Discover</div>
+    <div class="cat-item active" data-cat="all"     onclick="setCategory('all',this)">
+      <span class="ci-icon">✨</span>For You
+    </div>
+    <div class="cat-item" data-cat="following"      onclick="setCategory('following',this)">
+      <span class="ci-icon">👥</span>Following
+    </div>
+    <div class="cat-item" data-cat="trending"       onclick="setCategory('trending',this)">
+      <span class="ci-icon">🔥</span>Trending
+    </div>
+    <div class="cat-item" data-cat="new"            onclick="setCategory('new',this)">
+      <span class="ci-icon">🆕</span>New
+    </div>
+
+    <div class="cat-section-label" style="margin-top:10px">Categories</div>
+    <div class="cat-item" data-cat="comedy"         onclick="setCategory('comedy',this)">
+      <span class="ci-icon">😂</span>Comedy
+    </div>
+    <div class="cat-item" data-cat="music"          onclick="setCategory('music',this)">
+      <span class="ci-icon">🎵</span>Music
+    </div>
+    <div class="cat-item" data-cat="sports"         onclick="setCategory('sports',this)">
+      <span class="ci-icon">⚽</span>Sports
+    </div>
+    <div class="cat-item" data-cat="food"           onclick="setCategory('food',this)">
+      <span class="ci-icon">🍕</span>Food & Cooking
+    </div>
+    <div class="cat-item" data-cat="travel"         onclick="setCategory('travel',this)">
+      <span class="ci-icon">✈️</span>Travel
+    </div>
+    <div class="cat-item" data-cat="gaming"         onclick="setCategory('gaming',this)">
+      <span class="ci-icon">🎮</span>Gaming
+    </div>
+    <div class="cat-item" data-cat="beauty"         onclick="setCategory('beauty',this)">
+      <span class="ci-icon">💄</span>Beauty
+    </div>
+    <div class="cat-item" data-cat="education"      onclick="setCategory('education',this)">
+      <span class="ci-icon">📚</span>Education
+    </div>
+    <div class="cat-item" data-cat="news"           onclick="setCategory('news',this)">
+      <span class="ci-icon">📰</span>News
+    </div>
+    <div class="cat-item" data-cat="dance"          onclick="setCategory('dance',this)">
+      <span class="ci-icon">💃</span>Dance
+    </div>
+    <div class="cat-item" data-cat="pets"           onclick="setCategory('pets',this)">
+      <span class="ci-icon">🐾</span>Pets
+    </div>
+    <div class="cat-item" data-cat="diy"            onclick="setCategory('diy',this)">
+      <span class="ci-icon">🔧</span>DIY & Craft
+    </div>
+  </aside>
+
+  <!-- ── Main feed column ── -->
+  <main class="clips-feed-col" role="main">
+    <div class="clips-reel" id="clipsReel">
+      <!-- Loading skeleton -->
+      <div class="clip-item" id="clipsLoadingState">
+        <div class="clips-loading">
+          <div class="loading-spinner"></div>
+          <span>Loading clips…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard nav arrows -->
+    <button class="clip-nav-arrow clip-nav-up" onclick="navClip(-1)"
+            aria-label="Previous clip" title="Previous (↑)">↑</button>
+    <button class="clip-nav-arrow clip-nav-down" onclick="navClip(1)"
+            aria-label="Next clip" title="Next (↓)">↓</button>
+  </main>
+
+  <!-- ── Right suggestions column ── -->
+  <aside class="clips-suggest-col" id="suggestCol" role="complementary" aria-label="More clips">
+    <div class="sug-label">More Clips</div>
+    <div id="suggestList"></div>
+  </aside>
+
+</div><!-- end .clips-shell -->
+
+<!-- ════════════════════════════════════════════
+     UPLOAD CLIP PANEL
+═════════════════════════════════════════════ -->
+<div class="upload-panel" id="uploadPanel" role="dialog" aria-modal="true" aria-label="Upload a clip">
+  <div class="upload-box">
+    <h2>✂️ Upload Clip
+      <button class="btn btn-ghost" onclick="closeUploadPanel()"
+              style="padding:6px 12px;font-size:20px;margin-left:auto">×</button>
+    </h2>
+
+    <div class="upload-field">
+      <label>Clip title *</label>
+      <input type="text" id="upTitle" placeholder="Give your clip a catchy title…" maxlength="200">
+    </div>
+    <div class="upload-field">
+      <label>Description</label>
+      <textarea id="upDesc" placeholder="Add hashtags, mention creators…" rows="3"></textarea>
+    </div>
+    <div class="upload-field">
+      <label>Category</label>
+      <select id="upGenre">
+        <option value="">Select category…</option>
+        <option value="comedy">😂 Comedy</option>
+        <option value="music">🎵 Music</option>
+        <option value="sports">⚽ Sports</option>
+        <option value="food">🍕 Food & Cooking</option>
+        <option value="travel">✈️ Travel</option>
+        <option value="gaming">🎮 Gaming</option>
+        <option value="beauty">💄 Beauty</option>
+        <option value="education">📚 Education</option>
+        <option value="news">📰 News</option>
+        <option value="dance">💃 Dance</option>
+        <option value="pets">🐾 Pets</option>
+        <option value="diy">🔧 DIY & Craft</option>
+        <option value="other">🎯 Other</option>
+      </select>
+    </div>
+    <div class="upload-field">
+      <label>Tags (comma-separated)</label>
+      <input type="text" id="upTags" placeholder="funny, viral, trending…">
+    </div>
+
+    <!-- Upload type toggle -->
+    <div class="upload-field">
+      <label>Clip source</label>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" id="upTypFileBtn" style="font-size:13px;flex:1"
+                onclick="setUploadType('file')">📁 File upload</button>
+        <button class="btn btn-ghost" id="upTypLinkBtn" style="font-size:13px;flex:1"
+                onclick="setUploadType('link')">🔗 External URL</button>
+      </div>
+    </div>
+
+    <div id="upFileSection" class="upload-field">
+      <label>Video file (≤ 60 s recommended, 500 MB max)</label>
+      <input type="file" id="upFileInput" accept="video/*">
+    </div>
+    <div id="upLinkSection" class="upload-field" style="display:none">
+      <label>Video URL (YouTube / Vimeo / direct .mp4 link)</label>
+      <input type="text" id="upLinkInput" placeholder="https://…">
+    </div>
+
+    <div class="upload-field">
+      <label>Thumbnail (optional)</label>
+      <input type="file" id="upThumbInput" accept="image/*">
+    </div>
+
+    <div class="upload-actions">
+      <button class="btn btn-ghost" onclick="closeUploadPanel()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitClip()">✂️ Upload Clip</button>
+    </div>
+
+    <div class="upload-progress" id="upProgress">
+      <div class="upload-progress-bar"><div class="upload-progress-fill" id="upFill"></div></div>
+      <div class="upload-progress-text" id="upProgressText">Preparing upload…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     JAVASCRIPT
+═════════════════════════════════════════════ -->
+<script>
+'use strict';
+/* ── Constants ── */
+const API_URL  = 'https://6ri5i6h2bi.execute-api.us-east-1.amazonaws.com/prod';
+const S3_BASE  = 'https://arovmv5-storage.s3.us-east-1.amazonaws.com/';
+const MAX_CLIP_DURATION = 180; // 3 min — files longer than this are "videos" not "clips"
+
+/* ── State ── */
+let currentUser  = null;
+let clipsData    = [];          // full feed array
+let currentIndex = 0;           // which clip index is on screen
+let activeCategory = 'all';
+let isLoading    = false;
+let page         = 0;
+const PAGE_SIZE  = 10;
+let uploadType   = 'file';
+
+/* ── Restore auth ── */
+try { currentUser = JSON.parse(localStorage.getItem('arovm_user') || 'null'); } catch(e) {}
+
+/* ── API helper (identical pattern to other Arovm pages) ── */
+async function api(method, path, data) {
+  try {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (currentUser?.token) opts.headers['Authorization'] = `Bearer ${currentUser.token}`;
+    if (data) opts.body = JSON.stringify(data);
+    const res = await fetch(API_URL + path, opts);
+    const json = await res.json();
+    if (json && typeof json === 'object') json._status = res.status;
+    return json;
+  } catch(e) {
+    console.error('API error:', e);
+    return { error: e.message };
+  }
+}
+
+/* ── Toast ── */
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  t.textContent = msg;
+  c.appendChild(t);
+  requestAnimationFrame(() => { t.classList.add('show'); });
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 350); }, 2800);
+}
+
+/* ── Escape HTML ── */
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Format numbers ── */
+function fmt(n) {
+  n = Number(n) || 0;
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000)    return (n/1000).toFixed(1)    + 'K';
+  return String(n);
+}
+
+/* ── Format duration ── */
+function fmtDur(s) {
+  s = Math.round(s || 0);
+  const m = Math.floor(s/60), sec = s % 60;
+  return `${m}:${String(sec).padStart(2,'0')}`;
+}
+
+/* ══════════════════════════════════════════════
+   HEADER FUNCTIONS
+   (same as ArovmVideo.html pattern)
+════════════════════════════════════════════ */
+function hdrToggleSidebar() {
+  const sb  = document.getElementById('hdrSidebar');
+  const ov  = document.getElementById('hdrOverlay');
+  const btn = document.getElementById('menuToggleBtn');
+  const isOpen = sb.classList.contains('open');
+  sb.classList.toggle('open', !isOpen);
+  ov.classList.toggle('open', !isOpen);
+  if (btn) btn.setAttribute('aria-expanded', String(!isOpen));
+}
+function hdrToggleDropdown(id) {
+  document.querySelectorAll('.hdr-dropdown').forEach(d => {
+    if (d.id !== id) d.classList.remove('open');
+  });
+  document.getElementById(id).classList.toggle('open');
+}
+function hdrHandleAuth() {
+  if (currentUser) {
+    localStorage.removeItem('arovm_user');
+    currentUser = null;
+    location.reload();
+  } else {
+    const email = prompt('Email:');
+    const pass  = prompt('Password:');
+    if (!email || !pass) return;
+    api('POST', '/auth/login', { email, password: pass }).then(r => {
+      if (r.user) {
+        localStorage.setItem('arovm_user', JSON.stringify(r.user));
+        currentUser = r.user;
+        applyAuth();
+        showToast('Welcome back, ' + r.user.name + '!', 'success');
+      } else {
+        showToast(r.message || 'Login failed', 'error');
+      }
+    });
+  }
+}
+function toggleTheme() {
+  document.body.classList.toggle('light-theme');
+  const isLight = document.body.classList.contains('light-theme');
+  localStorage.setItem('arovm_theme', isLight ? 'light' : 'dark');
+  document.getElementById('themeToggleBtn').textContent = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+}
+function applyAuth() {
+  const loggedIn = !!currentUser;
+  document.querySelectorAll('.logged-in-only').forEach(el => el.style.display = loggedIn ? '' : 'none');
+  document.querySelectorAll('.creator-only').forEach(el =>
+    el.style.display = (loggedIn && (currentUser.user_type === 'creator' || currentUser.user_type === 'admin')) ? '' : 'none');
+  document.querySelectorAll('.admin-only').forEach(el =>
+    el.style.display = (loggedIn && currentUser.user_type === 'admin') ? '' : 'none');
+  if (loggedIn) {
+    const av = document.getElementById('hdrUserAvatar');
+    if (av) av.textContent = (currentUser.name || 'A')[0].toUpperCase();
+    const pn = document.getElementById('hdrProfileName');
+    if (pn) pn.textContent = currentUser.name || 'Account';
+    const ll = document.getElementById('hdrLoginLogout');
+    if (ll) ll.textContent = '🚪 Logout';
+  }
+}
+function doSearch(q) {
+  q = (q || '').trim();
+  if (!q) return;
+  location.href = `index.html?search=${encodeURIComponent(q)}`;
+}
+
+/* Close dropdowns on outside click */
+document.addEventListener('click', e => {
+  if (!e.target.closest('.hdr-dropdown')) {
+    document.querySelectorAll('.hdr-dropdown').forEach(d => d.classList.remove('open'));
+  }
+});
+/* Close sidebar on Escape */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('hdrSidebar').classList.remove('open');
+    document.getElementById('hdrOverlay').classList.remove('open');
+  }
+  if (e.key === 'ArrowDown' || e.key === 'j') navClip(1);
+  if (e.key === 'ArrowUp'   || e.key === 'k') navClip(-1);
+  if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggleCurrentClip(); }
+});
+
+/* ══════════════════════════════════════════════
+   CATEGORY FILTER
+════════════════════════════════════════════ */
+function setCategory(cat, el) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+  page = 0;
+  clipsData = [];
+  document.getElementById('clipsReel').innerHTML =
+    `<div class="clip-item" id="clipsLoadingState"><div class="clips-loading"><div class="loading-spinner"></div><span>Loading clips…</span></div></div>`;
+  loadClips();
+}
+
+/* ══════════════════════════════════════════════
+   LOAD CLIPS FROM BACKEND
+   GET /recommendations/clips/feed
+════════════════════════════════════════════ */
+async function loadClips(append = false) {
+  if (isLoading) return;
+  isLoading = true;
+
+  const params = new URLSearchParams({ page, limit: PAGE_SIZE, sort: activeCategory });
+  if (currentUser) params.set('user_id', currentUser.id);
+  if (activeCategory !== 'all' && activeCategory !== 'trending' &&
+      activeCategory !== 'new'  && activeCategory !== 'following') {
+    params.set('genre_filter', activeCategory);
+    params.delete('sort');
+  }
+
+  const data = await api('GET', `/recommendations/clips/feed?${params}`);
+
+  // Fallback: if clips endpoint not built yet, fetch short videos from /files
+  let clips = data.clips || data.results || [];
+  if (!clips.length && !data.error) {
+    const fallback = await api('GET', `/files?filter=video&duration_max=180&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`);
+    clips = (fallback.files || []).filter(f => (f.duration || 999) <= MAX_CLIP_DURATION);
+  }
+
+  isLoading = false;
+
+  if (!append) {
+    clipsData = clips;
+  } else {
+    clipsData = [...clipsData, ...clips];
+  }
+
+  renderClips(clips, append);
+  renderSuggestions(data.suggestions || clips.slice(0, 8));
+}
+
+/* ══════════════════════════════════════════════
+   RENDER CLIPS FEED
+════════════════════════════════════════════ */
+function renderClips(clips, append) {
+  const reel = document.getElementById('clipsReel');
+
+  if (!append) {
+    reel.innerHTML = '';
+    if (!clips.length) {
+      reel.innerHTML = `
+        <div class="clip-item">
+          <div class="clips-empty">
+            <div class="em-icon">✂️</div>
+            <h3>No clips yet</h3>
+            <p>${activeCategory === 'following'
+              ? 'Follow creators to see their clips here.'
+              : 'Be the first to upload a clip in this category!'}</p>
+          </div>
+        </div>`;
+      return;
+    }
+  }
+
+  clips.forEach((clip, i) => {
+    const idx    = append ? clipsData.length - clips.length + i : i;
+    const el     = buildClipEl(clip, idx);
+    reel.appendChild(el);
+  });
+
+  // Observe last clip for infinite scroll
+  const items = reel.querySelectorAll('.clip-item');
+  if (items.length > 0) {
+    infiniteObs.observe(items[items.length - 1]);
+  }
+
+  // Auto-play first clip on fresh load
+  if (!append) {
+    currentIndex = 0;
+    setTimeout(() => playClipAt(0), 300);
+  }
+}
+
+/* ── Build a single clip item DOM node ── */
+function buildClipEl(clip, idx) {
+  const wrap = document.createElement('div');
+  wrap.className = 'clip-item';
+  wrap.dataset.idx = idx;
+  wrap.dataset.id  = clip.id;
+
+  const rawUrl   = clip.file_url  || (clip.s3_key ? S3_BASE + clip.s3_key : null);
+  const thumbUrl = clip.thumbnail_url || (clip.thumbnail_key ? S3_BASE + clip.thumbnail_key : null);
+  const ext      = clip.external_url || rawUrl || '';
+  const isYT     = ext.includes('youtube.com') || ext.includes('youtu.be');
+
+  let mediaEl = '';
+  if (isYT) {
+    const ytId = extractYTId(ext);
+    mediaEl = `<iframe class="clip-video" src="https://www.youtube.com/embed/${ytId}?autoplay=0&mute=1&controls=0&loop=1&playlist=${ytId}&enablejsapi=1"
+      allow="autoplay;encrypted-media" allowfullscreen frameborder="0"
+      id="clipVid_${clip.id}" loading="lazy"></iframe>`;
+  } else {
+    mediaEl = `<video class="clip-video" id="clipVid_${clip.id}"
+      src="${esc(rawUrl || '')}"
+      ${thumbUrl ? `poster="${esc(thumbUrl)}"` : ''}
+      loop muted playsinline preload="none"
+      onclick="toggleClipPlay(this,${idx})"
+      ontimeupdate="updateProgress(this,${idx})"></video>`;
+  }
+
+  // Tags from clip
+  const tagHtml = (clip.tags || '').split(',').filter(Boolean).slice(0,4)
+    .map(t => `<span class="clip-tag" onclick="setCategory('${esc(t.trim())}',null)">#${esc(t.trim())}</span>`)
+    .join('');
+
+  const isLiked = false; // will be checked per-user
+  const isSub   = false;
+
+  wrap.innerHTML = `
+    ${mediaEl}
+
+    <!-- Tap-to-play overlay -->
+    <div class="clip-tap-overlay">
+      <div class="clip-tap-icon">▶</div>
+    </div>
+
+    <!-- Right action buttons -->
+    <div class="clip-actions">
+      <!-- Creator avatar + subscribe ring -->
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:6px">
+        <div class="clip-creator-avatar" id="creatorAvatar_${clip.id}"
+             onclick="goToProfile(${clip.creator_id || clip.uploader_id})">
+          ${clip.avatar_url
+            ? `<img src="${esc(clip.avatar_url)}" alt="" loading="lazy">`
+            : (clip.creator_name || 'A')[0].toUpperCase()}
+        </div>
+        <div class="creator-sub-ring ${isSub ? 'subscribed' : ''}"
+             id="subRing_${clip.id}"
+             onclick="toggleSubscribe(${clip.creator_id || clip.uploader_id},'${esc(clip.creator_name)}')"
+             title="Subscribe">
+          ${isSub ? '✓' : '+'}
+        </div>
+      </div>
+
+      <!-- Like -->
+      <div class="clip-action-btn ${isLiked ? 'liked' : ''}"
+           id="likeBtn_${clip.id}"
+           onclick="toggleLike(${clip.id},this)">
+        <div class="cab-icon">❤️</div>
+        <span class="cab-count" id="likeCount_${clip.id}">${fmt(clip.like_count || 0)}</span>
+      </div>
+
+      <!-- Comments (navigates to video page) -->
+      <div class="clip-action-btn" onclick="location.href='ArovmVideo.html?id=${clip.id}'">
+        <div class="cab-icon">💬</div>
+        <span class="cab-count">${fmt(clip.comment_count || 0)}</span>
+      </div>
+
+      <!-- Share -->
+      <div class="clip-action-btn" onclick="shareClip(${clip.id},'${esc(clip.title)}')">
+        <div class="cab-icon">↗️</div>
+        <span class="cab-count">Share</span>
+      </div>
+
+      <!-- More / open in Video page -->
+      <div class="clip-action-btn" onclick="location.href='ArovmVideo.html?id=${clip.id}'" title="Open full page">
+        <div class="cab-icon">⋯</div>
+      </div>
+    </div>
+
+    <!-- Bottom info bar -->
+    <div class="clip-info">
+      <div class="clip-creator-name">
+        <span onclick="goToProfile(${clip.creator_id || clip.uploader_id})" style="cursor:pointer">
+          @${esc(clip.creator_name || 'Unknown')}
+        </span>
+        ${clip.is_verified ? '<span class="verified-tick" title="Verified">✓</span>' : ''}
+      </div>
+      <div class="clip-title">${esc(clip.title || 'Untitled clip')}</div>
+      ${tagHtml ? `<div class="clip-tags">${tagHtml}</div>` : ''}
+      <div class="clip-sound-bar">
+        <span class="clip-sound-icon">♪</span>
+        <span>${esc(clip.artist || clip.creator_name || 'Original audio')}</span>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="clip-progress">
+      <div class="clip-progress-fill" id="progress_${clip.id}"></div>
+    </div>
+  `;
+
+  return wrap;
+}
+
+/* ══════════════════════════════════════════════
+   VIDEO PLAYBACK
+════════════════════════════════════════════ */
+let _lastPlayedId = null;
+
+function playClipAt(idx) {
+  const reel   = document.getElementById('clipsReel');
+  const items  = reel.querySelectorAll('.clip-item');
+  if (!items[idx]) return;
+  currentIndex = idx;
+
+  // Pause all other videos
+  document.querySelectorAll('.clip-video').forEach(v => {
+    if (v.tagName === 'VIDEO') { v.pause(); v.closest('.clip-item')?.classList.remove('paused'); }
+  });
+
+  const item = items[idx];
+  const vid  = item.querySelector('video.clip-video');
+  if (!vid) return;
+
+  // Unmute on first interaction only if user has interacted
+  vid.muted = true;
+  vid.play().then(() => {
+    item.classList.remove('paused');
+    // Record history
+    const clipId = item.dataset.id;
+    if (clipId && clipId !== _lastPlayedId && currentUser) {
+      _lastPlayedId = clipId;
+      api('POST', '/history', { user_id: currentUser.id, file_id: Number(clipId) });
+      api('POST', `/files/${clipId}/view`, {});
+    }
+  }).catch(() => {
+    item.classList.add('paused'); // show play icon if autoplay blocked
+  });
+}
+
+function toggleClipPlay(vid, idx) {
+  if (vid.paused) {
+    vid.play();
+    vid.closest('.clip-item').classList.remove('paused');
+  } else {
+    vid.pause();
+    vid.closest('.clip-item').classList.add('paused');
+  }
+}
+
+function toggleCurrentClip() {
+  const reel  = document.getElementById('clipsReel');
+  const items = reel.querySelectorAll('.clip-item');
+  if (!items[currentIndex]) return;
+  const vid = items[currentIndex].querySelector('video');
+  if (vid) toggleClipPlay(vid, currentIndex);
+}
+
+function updateProgress(vid, idx) {
+  if (!vid.duration) return;
+  const pct = (vid.currentTime / vid.duration) * 100;
+  const clipId = vid.closest('.clip-item')?.dataset.id;
+  if (clipId) {
+    const bar = document.getElementById(`progress_${clipId}`);
+    if (bar) bar.style.width = pct + '%';
+  }
+  // Preload next clip when current is 75% done
+  if (pct > 75) preloadNext(idx);
+}
+
+function preloadNext(idx) {
+  const reel  = document.getElementById('clipsReel');
+  const items = reel.querySelectorAll('.clip-item');
+  const next  = items[idx + 1];
+  if (!next) return;
+  const vid = next.querySelector('video');
+  if (vid && vid.preload !== 'auto') vid.preload = 'auto';
+}
+
+/* ── Navigate between clips ── */
+function navClip(dir) {
+  const reel  = document.getElementById('clipsReel');
+  const items = reel.querySelectorAll('.clip-item');
+  const target = currentIndex + dir;
+  if (target < 0 || target >= items.length) return;
+  items[target].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  playClipAt(target);
+  // Load more when near end
+  if (target >= items.length - 3) {
+    page++;
+    loadClips(true);
+  }
+}
+
+/* ── Intersection Observer: auto-play when clip scrolls into view ── */
+const playObs = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.intersectionRatio > 0.7) {
+      const idx = Number(entry.target.dataset.idx);
+      if (!isNaN(idx)) playClipAt(idx);
+    }
+  });
+}, { threshold: 0.7 });
+
+/* ── Intersection Observer: infinite scroll load ── */
+const infiniteObs = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting && !isLoading) {
+      infiniteObs.unobserve(entry.target);
+      page++;
+      loadClips(true);
+    }
+  });
+}, { threshold: 0.2 });
+
+// Re-attach play observer after render
+function attachObservers() {
+  document.querySelectorAll('.clip-item').forEach(el => playObs.observe(el));
+}
+
+/* ══════════════════════════════════════════════
+   RIGHT SIDEBAR SUGGESTIONS
+════════════════════════════════════════════ */
+function renderSuggestions(clips) {
+  const list = document.getElementById('suggestList');
+  if (!list || !clips.length) return;
+
+  list.innerHTML = clips.map(clip => {
+    const thumb = clip.thumbnail_url || (clip.thumbnail_key ? S3_BASE + clip.thumbnail_key : null);
+    return `
+      <div class="sug-clip" onclick="jumpToClip(${clip.id})">
+        <div class="sug-thumb">
+          ${thumb
+            ? `<img src="${esc(thumb)}" alt="" loading="lazy">`
+            : `<div class="sug-thumb-placeholder">🎬</div>`}
+          ${clip.duration ? `<span class="sug-dur">${fmtDur(clip.duration)}</span>` : ''}
+        </div>
+        <div class="sug-info">
+          <div class="sug-title">${esc(clip.title || 'Untitled')}</div>
+          <div class="sug-creator">@${esc(clip.creator_name || 'Creator')}</div>
+          <div class="sug-views">${fmt(clip.view_count || 0)} views</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function jumpToClip(clipId) {
+  // If it's already in the feed, scroll to it
+  const existing = document.querySelector(`.clip-item[data-id="${clipId}"]`);
+  if (existing) {
+    existing.scrollIntoView({ behavior: 'smooth' });
+    const idx = Number(existing.dataset.idx);
+    if (!isNaN(idx)) playClipAt(idx);
+    return;
+  }
+  // Otherwise navigate to video page
+  location.href = `ArovmVideo.html?id=${clipId}`;
+}
+
+/* ══════════════════════════════════════════════
+   LIKE / SUBSCRIBE / SHARE
+════════════════════════════════════════════ */
+async function toggleLike(clipId, btnEl) {
+  if (!currentUser) { showToast('Login to like clips', 'error'); return; }
+  const isLiked = btnEl.classList.contains('liked');
+  const endpoint = isLiked ? `/files/${clipId}/unlike` : `/files/${clipId}/like`;
+  const res = await api('POST', endpoint, { user_id: currentUser.id });
+  if (res.error) { showToast(res.message || 'Error', 'error'); return; }
+  btnEl.classList.toggle('liked');
+  const countEl = document.getElementById(`likeCount_${clipId}`);
+  if (countEl) {
+    const cur = Number((countEl.textContent || '0').replace(/[KM]/g, '')) || 0;
+    countEl.textContent = fmt(isLiked ? Math.max(0, cur - 1) : cur + 1);
+  }
+}
+
+async function toggleSubscribe(creatorId, creatorName) {
+  if (!currentUser) { showToast('Login to subscribe', 'error'); return; }
+  const ring = document.getElementById(`subRing_${creatorId}`);
+  const isSub = ring?.classList.contains('subscribed');
+  const ep = isSub ? '/subscriptions/unsubscribe' : '/subscriptions/subscribe';
+  const res = await api('POST', ep, { user_id: currentUser.id, creator_id: creatorId });
+  if (res.error) { showToast(res.message || 'Error', 'error'); return; }
+  if (ring) {
+    ring.classList.toggle('subscribed');
+    ring.textContent = isSub ? '+' : '✓';
+  }
+  showToast(isSub ? `Unsubscribed from ${creatorName}` : `Subscribed to ${creatorName}! 🎉`, 'success');
+}
+
+function shareClip(clipId, title) {
+  const url = `${location.origin}/ArovmClips.html?clip=${clipId}`;
+  if (navigator.share) {
+    navigator.share({ title: title || 'Check out this Arovm Clip!', url })
+      .catch(() => {});
+  } else {
+    navigator.clipboard?.writeText(url)
+      .then(() => showToast('Link copied to clipboard!', 'success'))
+      .catch(() => showToast(url, 'info'));
+  }
+}
+
+function goToProfile(creatorId) {
+  if (!creatorId) return;
+  location.href = `profile.html?id=${creatorId}`;
+}
+
+/* ══════════════════════════════════════════════
+   UPLOAD PANEL
+════════════════════════════════════════════ */
+function openUploadPanel()  { document.getElementById('uploadPanel').classList.add('open'); }
+function closeUploadPanel() { document.getElementById('uploadPanel').classList.remove('open'); }
+
+function setUploadType(type) {
+  uploadType = type;
+  document.getElementById('upFileSection').style.display = type === 'file' ? '' : 'none';
+  document.getElementById('upLinkSection').style.display = type === 'link' ? '' : 'none';
+  document.getElementById('upTypFileBtn').className = type === 'file' ? 'btn btn-primary' : 'btn btn-ghost';
+  document.getElementById('upTypLinkBtn').className = type === 'link' ? 'btn btn-primary' : 'btn btn-ghost';
+  // Update font-size
+  document.getElementById('upTypFileBtn').style.fontSize = '13px';
+  document.getElementById('upTypLinkBtn').style.fontSize = '13px';
+}
+
+async function submitClip() {
+  if (!currentUser) { showToast('You must be logged in to upload', 'error'); return; }
+  const title = document.getElementById('upTitle').value.trim();
+  if (!title) { showToast('Please enter a title', 'error'); return; }
+
+  const genre = document.getElementById('upGenre').value;
+  const tags  = document.getElementById('upTags').value;
+  const desc  = document.getElementById('upDesc').value;
+
+  const prog     = document.getElementById('upProgress');
+  const fill     = document.getElementById('upFill');
+  const progText = document.getElementById('upProgressText');
+  prog.style.display = 'block';
+
+  if (uploadType === 'link') {
+    const link = document.getElementById('upLinkInput').value.trim();
+    if (!link) { showToast('Please enter a URL', 'error'); return; }
+    progText.textContent = 'Saving clip…';
+    fill.style.width = '60%';
+    const res = await api('POST', '/files', {
+      uploader_id: currentUser.id,
+      title, description: desc, genre, tags,
+      external_url: link,
+      file_type: 'video/mp4',
+      duration: 0
+    });
+    fill.style.width = '100%';
+    if (res.error || !res.file_id) {
+      showToast(res.message || 'Upload failed', 'error');
+    } else {
+      showToast('Clip uploaded! 🎉', 'success');
+      closeUploadPanel();
+      setCategory(activeCategory, null);
+    }
+    prog.style.display = 'none';
+    return;
+  }
+
+  // File upload: get presigned URL, upload to S3, then save metadata
+  const fileInput  = document.getElementById('upFileInput');
+  const thumbInput = document.getElementById('upThumbInput');
+  const file = fileInput.files[0];
+  if (!file) { showToast('Please select a video file', 'error'); return; }
+  if (file.size > 500 * 1024 * 1024) { showToast('File must be under 500 MB', 'error'); return; }
+
+  progText.textContent = 'Requesting upload URL…';
+  fill.style.width = '10%';
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  const presigned = await api('POST', '/files/upload-url', {
+    uploader_id: currentUser.id,
+    file_name: file.name,
+    file_type: file.type || `video/${ext}`,
+    title, description: desc, genre, tags,
+  });
+  if (!presigned.upload_url) {
+    showToast('Could not get upload URL', 'error');
+    prog.style.display = 'none'; return;
+  }
+
+  progText.textContent = 'Uploading clip to S3…';
+  fill.style.width = '30%';
+
+  try {
+    const xhr = new XMLHttpRequest();
+    await new Promise((resolve, reject) => {
+      xhr.open('PUT', presigned.upload_url);
+      xhr.setRequestHeader('Content-Type', file.type || `video/${ext}`);
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = 30 + Math.round((e.loaded / e.total) * 55);
+          fill.style.width = pct + '%';
+          progText.textContent = `Uploading… ${Math.round(e.loaded/e.total*100)}%`;
+        }
+      };
+      xhr.onload = () => xhr.status < 400 ? resolve() : reject(new Error('S3 upload failed'));
+      xhr.onerror = reject;
+      xhr.send(file);
+    });
+  } catch(e) {
+    showToast('Upload failed: ' + e.message, 'error');
+    prog.style.display = 'none'; return;
+  }
+
+  // Upload thumbnail if provided
+  let thumbKey = null;
+  if (thumbInput.files[0]) {
+    progText.textContent = 'Uploading thumbnail…';
+    fill.style.width = '88%';
+    const tf = thumbInput.files[0];
+    const tpres = await api('POST', '/files/upload-url', {
+      uploader_id: currentUser.id,
+      file_name: tf.name,
+      file_type: tf.type || 'image/jpeg',
+      title: 'thumb_' + title,
+      is_thumbnail: true
+    });
+    if (tpres.upload_url) {
+      await fetch(tpres.upload_url, { method: 'PUT', body: tf, headers: { 'Content-Type': tf.type } });
+      thumbKey = tpres.s3_key;
+    }
+  }
+
+  progText.textContent = 'Finalising…';
+  fill.style.width = '95%';
+  if (thumbKey) {
+    await api('PUT', `/files/${presigned.file_id}`, { thumbnail_key: thumbKey });
+  }
+  fill.style.width = '100%';
+  progText.textContent = 'Done!';
+
+  setTimeout(() => {
+    showToast('Clip uploaded! 🎉', 'success');
+    closeUploadPanel();
+    prog.style.display = 'none';
+    fill.style.width = '0%';
+    setCategory(activeCategory, null);
+  }, 600);
+}
+
+/* ══════════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════════ */
+function extractYTId(url) {
+  const m = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
+/* ── Handle ?clip=ID in URL (deep link) ── */
+function handleDeepLink() {
+  const params = new URLSearchParams(location.search);
+  const clipId = params.get('clip');
+  if (clipId) {
+    // Scroll to clip when feed loads
+    const checkInterval = setInterval(() => {
+      const el = document.querySelector(`.clip-item[data-id="${clipId}"]`);
+      if (el) {
+        clearInterval(checkInterval);
+        el.scrollIntoView({ block: 'start' });
+        const idx = Number(el.dataset.idx);
+        if (!isNaN(idx)) playClipAt(idx);
+      }
+    }, 300);
+    setTimeout(() => clearInterval(checkInterval), 5000);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  // Theme
+  if (localStorage.getItem('arovm_theme') === 'light') {
+    document.body.classList.add('light-theme');
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.textContent = '☀️ Light Mode';
+  }
+
+  // Auth
+  applyAuth();
+
+  // Clips feed
+  loadClips().then(() => {
+    attachObservers();
+    handleDeepLink();
+  });
+});
+
+// PWA service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
